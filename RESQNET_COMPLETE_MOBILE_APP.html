@@ -1,0 +1,1054 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ResQNet - Emergency Response Platform</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f5f5f5; }
+        .phone-container { width: 375px; height: 812px; margin: 20px auto; background: #000; border-radius: 25px; padding: 10px; box-shadow: 0 10px 30px rgba(0,0,0,0.3); }
+        .screen { width: 100%; height: 100%; background: linear-gradient(135deg, #ff4757 0%, #c44569 100%); border-radius: 20px; overflow: hidden; position: relative; }
+        .status-bar { height: 44px; background: rgba(0,0,0,0.1); display: flex; justify-content: space-between; align-items: center; padding: 0 20px; color: white; font-size: 14px; font-weight: 600; }
+        .content { height: calc(100% - 44px - 80px); overflow-y: auto; }
+        .bottom-nav { height: 80px; background: rgba(255,255,255,0.95); display: flex; justify-content: space-around; align-items: center; backdrop-filter: blur(10px); }
+        .nav-item { text-align: center; color: #666; cursor: pointer; transition: all 0.3s; }
+        .nav-item.active { color: #ff4757; transform: scale(1.1); }
+        .nav-icon { font-size: 24px; margin-bottom: 4px; }
+        .nav-text { font-size: 12px; font-weight: 600; }
+        
+        /* Home Screen */
+        .home-screen { padding: 20px; color: white; }
+        .welcome-card { background: rgba(255,255,255,0.15); border-radius: 15px; padding: 20px; margin-bottom: 20px; backdrop-filter: blur(10px); }
+        .emergency-button { width: 120px; height: 120px; background: linear-gradient(45deg, #ff4757, #c44569); border-radius: 60px; margin: 20px auto; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: bold; color: white; cursor: pointer; box-shadow: 0 10px 30px rgba(255, 71, 87, 0.4); animation: pulse 2s infinite; border: none; }
+        @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.1); } }
+        .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin: 20px 0; }
+        .stat-card { background: rgba(255,255,255,0.2); border-radius: 12px; padding: 15px; text-align: center; border: 1px solid rgba(255,255,255,0.3); }
+        .stat-number { font-size: 24px; font-weight: bold; color: #FFD700; text-shadow: 1px 1px 2px rgba(0,0,0,0.5); }
+        .stat-label { font-size: 12px; margin-top: 5px; color: #ffffff; text-shadow: 1px 1px 2px rgba(0,0,0,0.5); }
+        .features-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 20px 0; }
+        .feature-card { background: rgba(255,255,255,0.15); border-radius: 10px; padding: 15px; text-align: center; cursor: pointer; transition: all 0.3s; border: 1px solid rgba(255,255,255,0.2); }
+        .feature-card:hover { background: rgba(255,255,255,0.25); transform: translateY(-2px); }
+        .feature-icon { font-size: 30px; margin-bottom: 8px; }
+        .feature-text { font-size: 11px; font-weight: 600; color: #ffffff; text-shadow: 1px 1px 2px rgba(0,0,0,0.5); }
+        
+        /* Report Screen */
+        .report-screen { padding: 20px; color: white; display: none; }
+        .disaster-categories { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin: 20px 0; }
+        .category-card { background: rgba(255,255,255,0.15); border-radius: 10px; padding: 15px; text-align: center; cursor: pointer; transition: all 0.3s; border: 2px solid rgba(255,255,255,0.2); }
+        .category-card:hover { background: rgba(255,255,255,0.25); transform: scale(1.05); }
+        .category-card.selected { border-color: #FFD700; background: rgba(255,215,0,0.3); }
+        .create-methods { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 15px; margin: 20px 0; }
+        .method-card { background: rgba(255,255,255,0.15); border-radius: 10px; padding: 15px; text-align: center; cursor: pointer; transition: all 0.3s; border: 1px solid rgba(255,255,255,0.2); }
+        .method-card:hover { background: rgba(255,255,255,0.25); transform: scale(1.05); }
+        .form-section { background: rgba(255,255,255,0.15); border-radius: 15px; padding: 20px; margin: 20px 0; border: 1px solid rgba(255,255,255,0.2); }
+        .form-input { width: 100%; padding: 12px; border: 1px solid rgba(255,255,255,0.3); border-radius: 8px; margin: 10px 0; background: rgba(255,255,255,0.9); color: #333; }
+        .submit-btn { width: 100%; padding: 15px; background: linear-gradient(45deg, #28a745, #20c997); color: white; border: none; border-radius: 10px; font-size: 16px; font-weight: bold; cursor: pointer; margin-top: 15px; }
+        
+        /* Map Screen */
+        .map-screen { padding: 20px; color: white; display: none; }
+        .map-container { height: 400px; background: linear-gradient(45deg, #4CAF50 0%, #45a049 25%, #FFC107 25%, #FF9800 50%, #FF5722 50%, #F44336 75%, #E91E63 75%, #9C27B0 100%); border-radius: 15px; position: relative; overflow: hidden; margin: 20px 0; border: 2px solid rgba(255,255,255,0.2); }
+        .map-overlay { position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><pattern id="grid" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M 10 0 L 0 0 0 10" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="0.5"/></pattern></defs><rect width="100" height="100" fill="url(%23grid)"/></svg>'); }
+        .disaster-marker { position: absolute; width: 30px; height: 30px; background: #ff4757; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; font-size: 16px; cursor: pointer; animation: markerPulse 2s infinite; box-shadow: 0 2px 10px rgba(255, 71, 87, 0.5); border: 2px solid white; }
+        @keyframes markerPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.2); } }
+        .map-filters { display: flex; gap: 10px; margin: 15px 0; }
+        .filter-btn { padding: 8px 15px; background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.3); border-radius: 20px; color: white; font-size: 12px; cursor: pointer; transition: all 0.3s; text-shadow: 1px 1px 2px rgba(0,0,0,0.5); }
+        .filter-btn.active { background: #FFD700; color: #333; border-color: #FFD700; text-shadow: none; }
+        .legend { background: rgba(255,255,255,0.95); color: #333; padding: 15px; border-radius: 10px; margin-top: 15px; border: 1px solid rgba(255,255,255,0.3); }
+        .legend-item { display: flex; align-items: center; margin: 5px 0; font-size: 12px; font-weight: 500; }
+        .legend-color { width: 15px; height: 15px; border-radius: 3px; margin-right: 8px; }
+        
+        /* Profile Screen */
+        .profile-screen { padding: 20px; color: white; display: none; }
+        .profile-header { text-align: center; margin-bottom: 20px; }
+        .profile-avatar { width: 80px; height: 80px; background: linear-gradient(45deg, #FFD700, #FFA500); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 32px; margin: 0 auto 15px; border: 3px solid rgba(255,255,255,0.3); }
+        .profile-stats { background: rgba(255,255,255,0.15); border-radius: 15px; padding: 20px; margin: 20px 0; border: 1px solid rgba(255,255,255,0.2); }
+        .token-section { background: linear-gradient(45deg, #FFD700, #FFA500); color: #333; border-radius: 15px; padding: 20px; margin: 20px 0; border: 2px solid rgba(255,255,255,0.3); }
+        .achievement-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin: 15px 0; }
+        .achievement-card { background: rgba(255,255,255,0.15); border-radius: 8px; padding: 10px; text-align: center; border: 1px solid rgba(255,255,255,0.2); }
+        
+        /* AI Assistant */
+        .ai-button { position: fixed; bottom: 100px; right: 20px; width: 60px; height: 60px; background: linear-gradient(45deg, #667eea, #764ba2); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 24px; color: white; cursor: pointer; box-shadow: 0 4px 15px rgba(0,0,0,0.3); animation: float 3s ease-in-out infinite; z-index: 1000; }
+        @keyframes float { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-10px); } }
+        .ai-chat { position: fixed; bottom: 170px; right: 20px; width: 300px; height: 400px; background: white; border-radius: 20px; box-shadow: 0 10px 40px rgba(0,0,0,0.2); display: none; flex-direction: column; z-index: 1001; }
+        .ai-chat.active { display: flex; }
+        .chat-header { background: linear-gradient(45deg, #667eea, #764ba2); color: white; padding: 15px; border-radius: 20px 20px 0 0; text-align: center; font-weight: bold; }
+        .chat-messages { flex: 1; padding: 15px; overflow-y: auto; }
+        .message { margin-bottom: 15px; padding: 10px 15px; border-radius: 15px; max-width: 80%; }
+        .message.ai { background: #f1f3f4; align-self: flex-start; }
+        .message.user { background: #ff4757; color: white; align-self: flex-end; margin-left: auto; }
+        .chat-input { display: flex; padding: 15px; border-top: 1px solid #e9ecef; }
+        .chat-input input { flex: 1; padding: 10px; border: 1px solid #dee2e6; border-radius: 20px; margin-right: 10px; }
+        .send-btn { background: #ff4757; color: white; border: none; border-radius: 50%; width: 40px; height: 40px; cursor: pointer; }
+        
+        /* Modals */
+        .modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); display: none; align-items: center; justify-content: center; z-index: 2000; }
+        .modal.active { display: flex; }
+        .modal-content { background: white; border-radius: 15px; padding: 20px; width: 90%; max-width: 300px; max-height: 80%; overflow-y: auto; }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+        .modal-title { font-size: 18px; font-weight: bold; color: #333; }
+        .close-btn { background: none; border: none; font-size: 24px; cursor: pointer; color: #666; }
+        .modal-body { color: #666; line-height: 1.5; }
+        .modal-icon { font-size: 48px; text-align: center; margin-bottom: 15px; }
+        
+        /* Special Effects */
+        .ar-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); display: none; align-items: center; justify-content: center; z-index: 3000; }
+        .ar-content { text-align: center; color: white; }
+        .ar-scanner { width: 200px; height: 200px; border: 2px solid #00ff00; border-radius: 10px; margin: 20px auto; position: relative; animation: scan 2s infinite; }
+        @keyframes scan { 0%, 100% { border-color: #00ff00; } 50% { border-color: #ffff00; } }
+        .voice-recording { background: #ff4444; color: white; border-radius: 50%; width: 80px; height: 80px; display: flex; align-items: center; justify-content: center; margin: 20px auto; animation: record 1s infinite; }
+        @keyframes record { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.2); } }
+        .blockchain-animation { background: linear-gradient(45deg, #667eea, #764ba2); color: white; padding: 20px; border-radius: 15px; text-align: center; }
+        .token-counter { font-size: 32px; font-weight: bold; color: #FFD700; margin: 10px 0; }
+        .prediction-panel { background: rgba(255,255,255,0.1); border-radius: 15px; padding: 20px; margin: 15px 0; }
+        .prediction-accuracy { font-size: 24px; color: #00ff00; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <div class="phone-container">
+        <div class="screen">
+            <div class="status-bar">
+                <span>9:41</span>
+                <span>🚨 ResQNet</span>
+                <span>🔋 100%</span>
+            </div>
+            
+            <div class="content">
+                <!-- HOME SCREEN -->
+                <div id="home" class="home-screen">
+                    <div class="welcome-card">
+                        <h2>🚨 Welcome to ResQNet</h2>
+                        <p><strong>Emergency Response Platform</strong></p>
+                        <p><strong>Team HexaVision</strong> • SIH 2025</p>
+                        <p>Problem Statement ID: 25139</p>
+                        <p style="font-size: 11px; margin-top: 5px;">Student Innovation: Swadeshi for Atmanirbhar Bharat</p>
+                        <p style="font-size: 11px;">Organization: AICTE | Theme: Disaster Management</p>
+                    </div>
+                    
+                    <button class="emergency-button" onclick="showEmergencyModal()">
+                        🆘<br>EMERGENCY<br>SOS
+                    </button>
+                    
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <div class="stat-number">2,847</div>
+                            <div class="stat-label">Lives Saved</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-number">156</div>
+                            <div class="stat-label">Active Alerts</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-number">98.7%</div>
+                            <div class="stat-label">AI Accuracy</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-number">45s</div>
+                            <div class="stat-label">Response Time</div>
+                        </div>
+                    </div>
+                    
+                    <h3>🚀 Revolutionary Features</h3>
+                    <div class="features-grid">
+                        <div class="feature-card" onclick="showModal('ai-assistant')">
+                            <div class="feature-icon">🤖</div>
+                            <div class="feature-text">Rakshak AI</div>
+                        </div>
+                        <div class="feature-card" onclick="showModal('ar-mode')">
+                            <div class="feature-icon">🥽</div>
+                            <div class="feature-text">AR Training</div>
+                        </div>
+                        <div class="feature-card" onclick="showModal('predictive')">
+                            <div class="feature-icon">🔮</div>
+                            <div class="feature-text">AI Prediction</div>
+                        </div>
+                        <div class="feature-card" onclick="showModal('blockchain')">
+                            <div class="feature-icon">⛓️</div>
+                            <div class="feature-text">Blockchain</div>
+                        </div>
+                        <div class="feature-card" onclick="showModal('iot')">
+                            <div class="feature-icon">🌐</div>
+                            <div class="feature-text">IoT Sensors</div>
+                        </div>
+                        <div class="feature-card" onclick="showModal('digital-twin')">
+                            <div class="feature-icon">🏗️</div>
+                            <div class="feature-text">Digital Twin</div>
+                        </div>
+                        <div class="feature-card" onclick="showModal('quantum')">
+                            <div class="feature-icon">⚛️</div>
+                            <div class="feature-text">Quantum Security</div>
+                        </div>
+                        <div class="feature-card" onclick="showModal('voice-ai')">
+                            <div class="feature-icon">🎤</div>
+                            <div class="feature-text">Voice AI</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- REPORT SCREEN -->
+                <div id="report" class="report-screen">
+                    <h2>📱 Report Emergency</h2>
+                    <p>Select disaster type and reporting method</p>
+                    
+                    <h3>🚨 Disaster Categories</h3>
+                    <div class="disaster-categories">
+                        <div class="category-card" onclick="selectCategory(this, 'flood')">
+                            <div class="feature-icon">🌊</div>
+                            <div class="feature-text">Flood Alert</div>
+                        </div>
+                        <div class="category-card" onclick="selectCategory(this, 'fire')">
+                            <div class="feature-icon">🔥</div>
+                            <div class="feature-text">Fire Emergency</div>
+                        </div>
+                        <div class="category-card" onclick="selectCategory(this, 'earthquake')">
+                            <div class="feature-icon">🏗️</div>
+                            <div class="feature-text">Earthquake</div>
+                        </div>
+                        <div class="category-card" onclick="selectCategory(this, 'accident')">
+                            <div class="feature-icon">🚗</div>
+                            <div class="feature-text">Accident</div>
+                        </div>
+                        <div class="category-card" onclick="selectCategory(this, 'medical')">
+                            <div class="feature-icon">🏥</div>
+                            <div class="feature-text">Medical Emergency</div>
+                        </div>
+                        <div class="category-card" onclick="selectCategory(this, 'storm')">
+                            <div class="feature-icon">🌪️</div>
+                            <div class="feature-text">Storm/Cyclone</div>
+                        </div>
+                    </div>
+                    
+                    <h3>📝 Reporting Methods</h3>
+                    <div class="create-methods">
+                        <div class="method-card" onclick="showVoiceRecording()">
+                            <div class="feature-icon">🎤</div>
+                            <div class="feature-text">Voice Report</div>
+                        </div>
+                        <div class="method-card" onclick="showARScanner()">
+                            <div class="feature-icon">📷</div>
+                            <div class="feature-text">AR Scan</div>
+                        </div>
+                        <div class="method-card" onclick="showModal('ai-analysis')">
+                            <div class="feature-icon">🤖</div>
+                            <div class="feature-text">AI Analysis</div>
+                        </div>
+                        <div class="method-card" onclick="showDroneView()">
+                            <div class="feature-icon">🚁</div>
+                            <div class="feature-text">Drone View</div>
+                        </div>
+                        <div class="method-card" onclick="show3DMapping()">
+                            <div class="feature-icon">🗺️</div>
+                            <div class="feature-text">3D Mapping</div>
+                        </div>
+                        <div class="method-card" onclick="showHologram()">
+                            <div class="feature-icon">🔮</div>
+                            <div class="feature-text">Hologram</div>
+                        </div>
+                    </div>
+                    
+                    <div class="form-section">
+                        <h4>📍 Auto-Detected Location</h4>
+                        <input type="text" class="form-input" value="Mumbai, Maharashtra - 400001" readonly>
+                        
+                        <h4>📝 Emergency Description</h4>
+                        <textarea class="form-input" rows="3" placeholder="Describe the emergency situation..."></textarea>
+                        
+                        <h4>👥 People Affected</h4>
+                        <input type="number" class="form-input" placeholder="Number of people affected">
+                        
+                        <button class="submit-btn" onclick="submitEmergencyReport()">
+                            🚀 Submit Emergency Report
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- MAP SCREEN -->
+                <div id="map" class="map-screen">
+                    <h2>🗺️ Live Emergency Map</h2>
+                    <p>Real-time disaster monitoring across India</p>
+                    
+                    <div class="map-filters">
+                        <button class="filter-btn active" onclick="setMapFilter(this, 'all')">All Disasters</button>
+                        <button class="filter-btn" onclick="setMapFilter(this, 'critical')">Critical</button>
+                        <button class="filter-btn" onclick="setMapFilter(this, 'active')">Active</button>
+                        <button class="filter-btn" onclick="setMapFilter(this, 'resolved')">Resolved</button>
+                    </div>
+                    
+                    <div class="map-container">
+                        <div class="map-overlay"></div>
+                        
+                        <!-- Disaster Markers -->
+                        <div class="disaster-marker" style="top: 20%; left: 30%;" onclick="showDisasterInfo('flood', 'Mumbai')">🌊</div>
+                        <div class="disaster-marker" style="top: 40%; left: 60%;" onclick="showDisasterInfo('fire', 'Delhi')">🔥</div>
+                        <div class="disaster-marker" style="top: 60%; left: 25%;" onclick="showDisasterInfo('accident', 'Bangalore')">🚗</div>
+                        <div class="disaster-marker" style="top: 30%; left: 70%;" onclick="showDisasterInfo('medical', 'Chennai')">🏥</div>
+                        <div class="disaster-marker" style="top: 70%; left: 50%;" onclick="showDisasterInfo('storm', 'Kolkata')">🌪️</div>
+                        <div class="disaster-marker" style="top: 50%; left: 40%;" onclick="showDisasterInfo('earthquake', 'Hyderabad')">🏗️</div>
+                    </div>
+                    
+                    <div class="legend">
+                        <h4>🎯 Emergency Status Legend</h4>
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: #ff4757;"></div>
+                            <span>Critical Emergency (Response: 2-4 min)</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: #ffa502;"></div>
+                            <span>High Priority (Response: 5-10 min)</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: #2ed573;"></div>
+                            <span>Under Control (Monitoring)</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: #70a1ff;"></div>
+                            <span>Safe Zone (No Threats)</span>
+                        </div>
+                    </div>
+                    
+                    <div class="prediction-panel">
+                        <h4>🔮 AI Disaster Prediction</h4>
+                        <div class="prediction-accuracy">95.7% Accuracy</div>
+                        <p>Next predicted event: Heavy rainfall in Ranchi (72% probability)</p>
+                        <p>Recommended action: Pre-position rescue teams</p>
+                    </div>
+                </div>
+                
+                <!-- PROFILE SCREEN -->
+                <div id="profile" class="profile-screen">
+                    <div class="profile-header">
+                        <div class="profile-avatar">👤</div>
+                        <h2>Emergency Responder</h2>
+                        <p>Level 5 Hero • All India Coverage</p>
+                    </div>
+                    
+                    <div class="profile-stats">
+                        <h3>📊 Your Impact Statistics</h3>
+                        <div class="stats-grid">
+                            <div class="stat-card">
+                                <div class="stat-number">156</div>
+                                <div class="stat-label">Reports Submitted</div>
+                            </div>
+                            <div class="stat-card">
+                                <div class="stat-number">47</div>
+                                <div class="stat-label">Lives Helped</div>
+                            </div>
+                            <div class="stat-card">
+                                <div class="stat-number">98.5%</div>
+                                <div class="stat-label">Accuracy Rate</div>
+                            </div>
+                            <div class="stat-card">
+                                <div class="stat-number">2.3min</div>
+                                <div class="stat-label">Avg Response</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="token-section">
+                        <h3>⛓️ Blockchain Wallet</h3>
+                        <div class="token-counter">8,450 DT</div>
+                        <p><strong>DisasterTokens Earned</strong></p>
+                        <p>💎 NFT Emergency Certificates: 12</p>
+                        <p>🏆 Hero Badges: 8 Unlocked</p>
+                        <p>🎯 Transparency Score: 100%</p>
+                    </div>
+                    
+                    <div class="profile-stats">
+                        <h3>🏆 Achievements Unlocked</h3>
+                        <div class="achievement-grid">
+                            <div class="achievement-card">
+                                <div class="feature-icon">🚨</div>
+                                <div class="feature-text">First Responder</div>
+                            </div>
+                            <div class="achievement-card">
+                                <div class="feature-icon">🌊</div>
+                                <div class="feature-text">Flood Hero</div>
+                            </div>
+                            <div class="achievement-card">
+                                <div class="feature-icon">🔥</div>
+                                <div class="feature-text">Fire Fighter</div>
+                            </div>
+                            <div class="achievement-card">
+                                <div class="feature-icon">🏥</div>
+                                <div class="feature-text">Life Saver</div>
+                            </div>
+                            <div class="achievement-card">
+                                <div class="feature-icon">🎯</div>
+                                <div class="feature-text">Accuracy Master</div>
+                            </div>
+                            <div class="achievement-card">
+                                <div class="feature-icon">⚡</div>
+                                <div class="feature-text">Speed Demon</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="profile-stats">
+                        <h3>🌍 Platform Coverage</h3>
+                        <p>🇮🇳 <strong>All India Coverage</strong> - 28 States + 8 UTs</p>
+                        <p>🏛️ <strong>Government Integration</strong> - Central & State Level</p>
+                        <p>🌐 <strong>Multi-language support</strong> - 22+ Indian languages</p>
+                        <p>📱 <strong>Offline capability</strong> - Works without internet</p>
+                        <p>⚡ <strong>Real-time sync</strong> - Instant updates when online</p>
+                        <p>🎯 <strong>AICTE Approved</strong> - Student Innovation Project</p>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- AI Assistant Button -->
+            <div class="ai-button" onclick="toggleAI()">
+                🤖
+            </div>
+            
+            <!-- AI Chat Interface -->
+            <div class="ai-chat" id="ai-chat">
+                <div class="chat-header">
+                    🤖 Rakshak AI - Emergency Assistant
+                </div>
+                <div class="chat-messages" id="chat-messages">
+                    <div class="message ai">
+                        🚨 Hello! I'm Rakshak AI, your emergency response assistant. I can help with disaster reporting, first aid guidance, evacuation routes, and emotional support. How can I assist you today?
+                    </div>
+                </div>
+                <div class="chat-input">
+                    <input type="text" placeholder="Type your emergency question..." id="chat-input" onkeypress="handleChatInput(event)">
+                    <button class="send-btn" onclick="sendMessage()">➤</button>
+                </div>
+            </div>
+            
+            <!-- Bottom Navigation -->
+            <div class="bottom-nav">
+                <div class="nav-item active" onclick="showScreen('home')">
+                    <div class="nav-icon">🏠</div>
+                    <div class="nav-text">Home</div>
+                </div>
+                <div class="nav-item" onclick="showScreen('report')">
+                    <div class="nav-icon">📱</div>
+                    <div class="nav-text">Report</div>
+                </div>
+                <div class="nav-item" onclick="showScreen('map')">
+                    <div class="nav-icon">🗺️</div>
+                    <div class="nav-text">Live Map</div>
+                </div>
+                <div class="nav-item" onclick="showScreen('profile')">
+                    <div class="nav-icon">👤</div>
+                    <div class="nav-text">Profile</div>
+                </div>
+                <div class="nav-item" onclick="showVRMeeting()">
+                    <div class="nav-icon">🥽</div>
+                    <div class="nav-text">VR Meet</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- AR Overlay -->
+    <div class="ar-overlay" id="ar-overlay">
+        <div class="ar-content">
+            <h2>🥽 AR Emergency Scanner</h2>
+            <div class="ar-scanner"></div>
+            <p>Point camera at disaster scene for AI analysis</p>
+            <p>✅ Disaster type identification</p>
+            <p>✅ Severity assessment</p>
+            <p>✅ Resource requirements</p>
+            <button style="background: #ff4757; color: white; border: none; padding: 10px 20px; border-radius: 20px; margin-top: 20px; cursor: pointer;" onclick="closeAR()">Close AR</button>
+        </div>
+    </div>
+    
+    <!-- Voice Recording Overlay -->
+    <div class="ar-overlay" id="voice-overlay">
+        <div class="ar-content">
+            <h2>🎤 Voice Emergency Report</h2>
+            <div class="voice-recording">🎤</div>
+            <p>Speak your emergency report</p>
+            <p>AI will automatically:</p>
+            <p>✅ Convert speech to text</p>
+            <p>✅ Classify disaster type</p>
+            <p>✅ Extract location details</p>
+            <p>✅ Assess urgency level</p>
+            <button style="background: #ff4757; color: white; border: none; padding: 10px 20px; border-radius: 20px; margin-top: 20px; cursor: pointer;" onclick="closeVoice()">Stop Recording</button>
+        </div>
+    </div>
+    
+    <!-- VR Meeting Overlay -->
+    <div class="ar-overlay" id="vr-overlay">
+        <div class="ar-content">
+            <h2>🥽 VR Emergency Meeting</h2>
+            <div style="width: 250px; height: 150px; background: linear-gradient(45deg, #667eea, #764ba2); border-radius: 15px; margin: 20px auto; display: flex; align-items: center; justify-content: center; color: white; font-size: 18px; animation: vrPulse 2s infinite;">VR MEETING ACTIVE</div>
+            <p>🌐 Connected to Emergency Command Center</p>
+            <p>👥 12 Officials Online</p>
+            <p>🎯 Real-time Strategy Discussion</p>
+            <p>📊 3D Data Visualization</p>
+            <button style="background: #ff4757; color: white; border: none; padding: 10px 20px; border-radius: 20px; margin-top: 20px; cursor: pointer;" onclick="closeVR()">Exit VR</button>
+        </div>
+    </div>
+    
+    <!-- Drone View Overlay -->
+    <div class="ar-overlay" id="drone-overlay">
+        <div class="ar-content">
+            <h2>🚁 Drone Surveillance</h2>
+            <div style="width: 250px; height: 150px; background: linear-gradient(45deg, #4CAF50, #45a049); border-radius: 15px; margin: 20px auto; display: flex; align-items: center; justify-content: center; color: white; font-size: 16px; animation: droneFly 3s infinite;">LIVE DRONE FEED</div>
+            <p>📡 Real-time Aerial View</p>
+            <p>🎯 AI Object Detection</p>
+            <p>📊 Damage Assessment</p>
+            <p>🗺️ Route Optimization</p>
+            <button style="background: #ff4757; color: white; border: none; padding: 10px 20px; border-radius: 20px; margin-top: 20px; cursor: pointer;" onclick="closeDrone()">Land Drone</button>
+        </div>
+    </div>
+    
+    <!-- 3D Mapping Overlay -->
+    <div class="ar-overlay" id="mapping-overlay">
+        <div class="ar-content">
+            <h2>🗺️ 3D Disaster Mapping</h2>
+            <div style="width: 250px; height: 150px; background: linear-gradient(45deg, #FF6B6B, #4ECDC4); border-radius: 15px; margin: 20px auto; display: flex; align-items: center; justify-content: center; color: white; font-size: 16px; animation: map3D 4s infinite;">3D MAP RENDERING</div>
+            <p>🏗️ Digital Twin Technology</p>
+            <p>📐 Precise Measurements</p>
+            <p>🎯 Impact Simulation</p>
+            <p>📊 Predictive Analysis</p>
+            <button style="background: #ff4757; color: white; border: none; padding: 10px 20px; border-radius: 20px; margin-top: 20px; cursor: pointer;" onclick="closeMapping()">Close 3D</button>
+        </div>
+    </div>
+    
+    <!-- Hologram Overlay -->
+    <div class="ar-overlay" id="hologram-overlay">
+        <div class="ar-content">
+            <h2>🔮 Holographic Display</h2>
+            <div style="width: 250px; height: 150px; background: linear-gradient(45deg, #9C27B0, #E91E63); border-radius: 15px; margin: 20px auto; display: flex; align-items: center; justify-content: center; color: white; font-size: 16px; animation: hologramGlow 2s infinite;">HOLOGRAM ACTIVE</div>
+            <p>✨ 3D Emergency Visualization</p>
+            <p>👥 Multi-user Interaction</p>
+            <p>🎯 Gesture Control</p>
+            <p>🌟 Immersive Experience</p>
+            <button style="background: #ff4757; color: white; border: none; padding: 10px 20px; border-radius: 20px; margin-top: 20px; cursor: pointer;" onclick="closeHologram()">Deactivate</button>
+        </div>
+    </div>
+    
+    <style>
+        @keyframes vrPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+        @keyframes droneFly { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-10px); } }
+        @keyframes map3D { 0%, 100% { transform: rotateY(0deg); } 50% { transform: rotateY(10deg); } }
+        @keyframes hologramGlow { 0%, 100% { box-shadow: 0 0 20px rgba(156, 39, 176, 0.5); } 50% { box-shadow: 0 0 40px rgba(233, 30, 99, 0.8); } }
+    </style>
+    
+    <!-- Modals -->
+    <div class="modal" id="emergency-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title">🚨 Emergency Alert Sent!</div>
+                <button class="close-btn" onclick="closeModal('emergency-modal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="modal-icon">🚨</div>
+                <p><strong>Your emergency alert has been sent to:</strong></p>
+                <p>🚑 NDRF Emergency Response Team</p>
+                <p>👮 Local Police Department</p>
+                <p>🏥 Nearest Medical Services</p>
+                <p>🦸 Nearby Emergency Volunteers</p>
+                <p>📱 Family Emergency Contacts</p>
+                <br>
+                <p><strong>Estimated Response Time: 4-8 minutes</strong></p>
+                <p>Stay safe and follow emergency protocols!</p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="modal" id="ai-assistant-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title">🤖 Rakshak AI Assistant</div>
+                <button class="close-btn" onclick="closeModal('ai-assistant-modal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="modal-icon">🤖</div>
+                <p><strong>World's First Emotional AI for Disasters</strong></p>
+                <p>✅ 24/7 Emergency Support</p>
+                <p>✅ Emotional Distress Detection</p>
+                <p>✅ Multi-language Communication</p>
+                <p>✅ First Aid Instructions</p>
+                <p>✅ Evacuation Route Guidance</p>
+                <p>✅ Resource Location Services</p>
+                <p>✅ Predictive Disaster Warnings</p>
+                <p><strong>AI Accuracy: 98.7%</strong></p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="modal" id="ar-mode-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title">🥽 AR Emergency Training</div>
+                <button class="close-btn" onclick="closeModal('ar-mode-modal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="modal-icon">🥽</div>
+                <p><strong>Augmented Reality Disaster Response</strong></p>
+                <p>✅ Point camera for instant disaster analysis</p>
+                <p>✅ AR overlays show emergency procedures</p>
+                <p>✅ Virtual first aid training</p>
+                <p>✅ Equipment identification and usage</p>
+                <p>✅ Structural safety assessment</p>
+                <p>✅ Evacuation route visualization</p>
+                <p>✅ Remote expert assistance</p>
+                <p><strong>Revolutionary AR Technology!</strong></p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="modal" id="predictive-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title">🔮 AI Disaster Prediction</div>
+                <button class="close-btn" onclick="closeModal('predictive-modal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="modal-icon">🔮</div>
+                <p><strong>Predictive Analytics Engine</strong></p>
+                <p>✅ 95.7% Prediction Accuracy</p>
+                <p>✅ Weather pattern analysis</p>
+                <p>✅ Historical disaster data</p>
+                <p>✅ Citizen report patterns</p>
+                <p>✅ IoT sensor integration</p>
+                <p>✅ Satellite imagery analysis</p>
+                <p>✅ Early warning system</p>
+                <p><strong>Prevent disasters before they happen!</strong></p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="modal" id="blockchain-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title">⛓️ Blockchain Transparency</div>
+                <button class="close-btn" onclick="closeModal('blockchain-modal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="blockchain-animation">
+                    <div class="modal-icon">⛓️</div>
+                    <p><strong>100% Transparent Relief Distribution</strong></p>
+                    <div class="token-counter">15,847</div>
+                    <p>Immutable Records Created</p>
+                </div>
+                <p>✅ DisasterTokens reward system</p>
+                <p>✅ Smart contracts for aid distribution</p>
+                <p>✅ NFT emergency certificates</p>
+                <p>✅ Tamper-proof audit trails</p>
+                <p>✅ Transparent fund tracking</p>
+                <p>✅ Fraud prevention mechanisms</p>
+                <p><strong>Blockchain-secured emergency response!</strong></p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="modal" id="iot-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title">🌐 IoT Sensor Network</div>
+                <button class="close-btn" onclick="closeModal('iot-modal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="modal-icon">🌐</div>
+                <p><strong>Smart Sensor Integration</strong></p>
+                <p>✅ Seismic activity monitoring</p>
+                <p>✅ Flood level sensors</p>
+                <p>✅ Air quality monitoring</p>
+                <p>✅ Temperature and humidity tracking</p>
+                <p>✅ Automated alert generation</p>
+                <p>✅ Real-time data streaming</p>
+                <p>✅ Predictive maintenance</p>
+                <p><strong>24/7 Automated Monitoring!</strong></p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="modal" id="digital-twin-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title">🏗️ Digital Twin Technology</div>
+                <button class="close-btn" onclick="closeModal('digital-twin-modal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="modal-icon">🏗️</div>
+                <p><strong>Virtual Disaster Simulation</strong></p>
+                <p>✅ 3D city modeling</p>
+                <p>✅ Disaster impact simulation</p>
+                <p>✅ Resource optimization</p>
+                <p>✅ Evacuation route testing</p>
+                <p>✅ Infrastructure vulnerability analysis</p>
+                <p>✅ Emergency response planning</p>
+                <p>✅ Risk-free scenario testing</p>
+                <p><strong>Test solutions before deployment!</strong></p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="modal" id="quantum-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title">⚛️ Quantum Security</div>
+                <button class="close-btn" onclick="closeModal('quantum-modal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="modal-icon">⚛️</div>
+                <p><strong>Future-Proof Encryption</strong></p>
+                <p>✅ Quantum-resistant algorithms</p>
+                <p>✅ Unhackable communications</p>
+                <p>✅ Secure data transmission</p>
+                <p>✅ Advanced cryptography</p>
+                <p>✅ Multi-layer security</p>
+                <p>✅ Zero data breaches</p>
+                <p>✅ Government-grade protection</p>
+                <p><strong>Quantum-secured emergency data!</strong></p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="modal" id="voice-ai-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title">🎤 Voice AI Technology</div>
+                <button class="close-btn" onclick="closeModal('voice-ai-modal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="modal-icon">🎤</div>
+                <p><strong>Advanced Voice Recognition</strong></p>
+                <p>✅ 22+ Indian languages supported</p>
+                <p>✅ Distress call detection</p>
+                <p>✅ Emotion analysis from voice</p>
+                <p>✅ Automatic transcription</p>
+                <p>✅ Context understanding</p>
+                <p>✅ Hands-free operation</p>
+                <p>✅ Background noise filtering</p>
+                <p><strong>Speak your emergency, AI understands!</strong></p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="modal" id="ai-analysis-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title">🤖 AI Emergency Analysis</div>
+                <button class="close-btn" onclick="closeModal('ai-analysis-modal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="modal-icon">🤖</div>
+                <p><strong>Intelligent Disaster Classification</strong></p>
+                <p>✅ Photo/video analysis</p>
+                <p>✅ Automatic severity assessment</p>
+                <p>✅ Resource requirement prediction</p>
+                <p>✅ Response team assignment</p>
+                <p>✅ Priority level determination</p>
+                <p>✅ Similar incident matching</p>
+                <p>✅ Outcome prediction</p>
+                <p><strong>AI processes your report in 0.3 seconds!</strong></p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentScreen = 'home';
+        let selectedCategory = null;
+        let aiChatOpen = false;
+        let autoDemo = false;
+        let demoInterval;
+
+        // Screen Management
+        function showScreen(screenId) {
+            // Hide all screens
+            document.querySelectorAll('.home-screen, .report-screen, .map-screen, .profile-screen').forEach(screen => {
+                screen.style.display = 'none';
+            });
+            
+            // Show selected screen
+            document.getElementById(screenId).style.display = 'block';
+            
+            // Update navigation - fix the event handling
+            document.querySelectorAll('.nav-item').forEach(item => {
+                item.classList.remove('active');
+            });
+            
+            // Find and activate the correct nav item
+            const navItems = document.querySelectorAll('.nav-item');
+            const screenMap = { 'home': 0, 'report': 1, 'map': 2, 'profile': 3 };
+            if (screenMap[screenId] !== undefined) {
+                navItems[screenMap[screenId]].classList.add('active');
+            }
+            
+            currentScreen = screenId;
+        }
+
+        // Modal Management
+        function showModal(modalId) {
+            document.getElementById(modalId + '-modal').classList.add('active');
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).classList.remove('active');
+        }
+
+        // Emergency Functions
+        function showEmergencyModal() {
+            document.getElementById('emergency-modal').classList.add('active');
+            playNotificationSound();
+        }
+
+        function selectCategory(element, category) {
+            document.querySelectorAll('.category-card').forEach(card => {
+                card.classList.remove('selected');
+            });
+            element.classList.add('selected');
+            selectedCategory = category;
+        }
+
+        function submitEmergencyReport() {
+            if (!selectedCategory) {
+                alert('Please select an emergency category first!');
+                return;
+            }
+            
+            const submitBtn = document.querySelector('.submit-btn');
+            submitBtn.textContent = '🚀 Submitting Emergency Report...';
+            submitBtn.disabled = true;
+            
+            setTimeout(() => {
+                alert('🚨 EMERGENCY REPORT SUBMITTED!\n\n✅ NDRF Team dispatched\n✅ Local authorities notified\n✅ Medical services alerted\n✅ Volunteers mobilized\n\nEstimated arrival: 6-8 minutes\nStay safe and follow emergency protocols!');
+                submitBtn.textContent = '✅ Report Submitted Successfully';
+                
+                setTimeout(() => {
+                    showScreen('home');
+                    submitBtn.textContent = '🚀 Submit Emergency Report';
+                    submitBtn.disabled = false;
+                }, 2000);
+            }, 2000);
+        }
+
+        // Map Functions
+        function setMapFilter(element, filter) {
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            element.classList.add('active');
+            
+            const markers = document.querySelectorAll('.disaster-marker');
+            markers.forEach(marker => {
+                marker.style.display = 'flex';
+                if (filter === 'critical') {
+                    marker.style.animation = 'markerPulse 1s infinite';
+                } else {
+                    marker.style.animation = 'markerPulse 2s infinite';
+                }
+            });
+        }
+
+        function showDisasterInfo(type, location) {
+            const typeEmojis = {
+                'flood': '🌊',
+                'fire': '🔥',
+                'accident': '🚗',
+                'medical': '🏥',
+                'storm': '🌪️',
+                'earthquake': '🏗️'
+            };
+            
+            alert(`${typeEmojis[type]} ${type.toUpperCase()} EMERGENCY\n\n📍 Location: ${location}, India\n🚨 Status: Active Response\n⚡ Priority: High\n👥 Affected: 25-30 people\n🚑 Response Team: En Route (ETA: 4 min)\n🤖 AI Confidence: 94.7%\n\n📋 Recommended Actions:\n• Deploy additional rescue teams\n• Set up temporary shelter\n• Coordinate with local volunteers\n• Monitor weather conditions\n• Alert neighboring states if needed\n\n🎯 ResQNet AI is continuously monitoring the situation across India!`);
+        }
+
+        // AI Assistant Functions
+        function toggleAI() {
+            const aiChat = document.getElementById('ai-chat');
+            aiChatOpen = !aiChatOpen;
+            
+            if (aiChatOpen) {
+                aiChat.classList.add('active');
+            } else {
+                aiChat.classList.remove('active');
+            }
+        }
+
+        function handleChatInput(event) {
+            if (event.key === 'Enter') {
+                sendMessage();
+            }
+        }
+
+        function sendMessage() {
+            const input = document.getElementById('chat-input');
+            const message = input.value.trim();
+            
+            if (!message) return;
+            
+            addChatMessage(message, 'user');
+            input.value = '';
+            
+            setTimeout(() => {
+                const responses = [
+                    "🚨 I understand this is an emergency. I've analyzed your location and the nearest NDRF team is 4 minutes away. Stay calm and follow my instructions.",
+                    "🤖 Based on your description, this appears to be a high-priority disaster. I've automatically escalated this to the emergency command center and deployed resources.",
+                    "💙 I can sense you're distressed. Take deep breaths - help is on the way. I've sent your GPS coordinates to rescue teams. Can you tell me if anyone needs immediate medical attention?",
+                    "⚡ Emergency protocol activated! I've notified local volunteers, police, and medical services. Your safety is my priority. Please move to higher ground if it's safe to do so.",
+                    "🎯 I've analyzed the disaster pattern and predicted the safest evacuation route for you. Follow my real-time guidance and avoid the flooded areas I'm marking on your map.",
+                    "🏥 I've contacted the nearest hospital and they're preparing for casualties. I'm also coordinating with relief distribution centers to ensure supplies reach your area within 2 hours."
+                ];
+                
+                const randomResponse = responses[Math.floor(Math.random() * responses.length)];
+                addChatMessage(randomResponse, 'ai');
+            }, 1000);
+        }
+
+        function addChatMessage(text, sender) {
+            const messagesContainer = document.getElementById('chat-messages');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${sender}`;
+            messageDiv.textContent = text;
+            messagesContainer.appendChild(messageDiv);
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+        }
+
+        // Special Effects
+        function showARScanner() {
+            document.getElementById('ar-overlay').style.display = 'flex';
+            setTimeout(() => {
+                alert('🥽 AR ANALYSIS COMPLETE!\n\n🤖 AI Detected: Flood Emergency\n📊 Severity: High (87% confidence)\n👥 Estimated affected: 20-25 people\n🚑 Resources needed: 2 rescue boats, medical team\n📍 Safe evacuation route identified\n⚡ Emergency services notified automatically!');
+            }, 3000);
+        }
+
+        function closeAR() {
+            document.getElementById('ar-overlay').style.display = 'none';
+        }
+
+        function showVoiceRecording() {
+            document.getElementById('voice-overlay').style.display = 'flex';
+            setTimeout(() => {
+                alert('🎤 VOICE ANALYSIS COMPLETE!\n\n🤖 AI Transcription: "There is severe flooding in my area, water level rising rapidly, need immediate help"\n📊 Emotion detected: High distress\n🌊 Disaster type: Flood emergency\n📍 Location: Auto-detected from voice patterns\n⚡ Priority: Critical - Emergency teams dispatched!');
+            }, 3000);
+        }
+
+        function closeVoice() {
+            document.getElementById('voice-overlay').style.display = 'none';
+        }
+        
+        function showVRMeeting() {
+            document.getElementById('vr-overlay').style.display = 'flex';
+            setTimeout(() => {
+                alert('🥽 VR MEETING CONNECTED!\n\n👥 Emergency Response Team Online\n🌐 Immersive 3D Environment\n📊 Real-time Data Sharing\n🎯 Collaborative Decision Making\n\nMeeting Duration: 45 minutes\nParticipants: 12 Officials\nStatus: Strategy Planning Active');
+            }, 3000);
+        }
+        
+        function closeVR() {
+            document.getElementById('vr-overlay').style.display = 'none';
+        }
+        
+        function showDroneView() {
+            document.getElementById('drone-overlay').style.display = 'flex';
+            setTimeout(() => {
+                alert('🚁 DRONE SURVEILLANCE ACTIVE!\n\n📡 Live aerial footage streaming\n🎯 AI detecting 15 affected areas\n📊 Damage assessment: 70% complete\n🗺️ Optimal rescue routes identified\n\nDrone Status: Operational\nBattery: 85%\nAltitude: 150m\nCoverage: 2.5 km²');
+            }, 3000);
+        }
+        
+        function closeDrone() {
+            document.getElementById('drone-overlay').style.display = 'none';
+        }
+        
+        function show3DMapping() {
+            document.getElementById('mapping-overlay').style.display = 'flex';
+            setTimeout(() => {
+                alert('🗺️ 3D MAPPING COMPLETE!\n\n🏗️ Digital twin model generated\n📐 Precision: 99.2% accuracy\n🎯 Impact zones identified\n📊 Predictive analysis ready\n\nMapping Status: Complete\nResolution: Ultra-HD\nProcessing Time: 2.3 seconds\nCoverage: Full disaster zone');
+            }, 4000);
+        }
+        
+        function closeMapping() {
+            document.getElementById('mapping-overlay').style.display = 'none';
+        }
+        
+        function showHologram() {
+            document.getElementById('hologram-overlay').style.display = 'flex';
+            setTimeout(() => {
+                alert('🔮 HOLOGRAPHIC DISPLAY ACTIVE!\n\n✨ 3D emergency visualization ready\n👥 Multi-user interaction enabled\n🎯 Gesture control activated\n🌟 Immersive experience launched\n\nHologram Status: Operational\nUsers Connected: 8\nInteraction Mode: Gesture + Voice\nDisplay Quality: Ultra-HD 3D');
+            }, 2000);
+        }
+        
+        function closeHologram() {
+            document.getElementById('hologram-overlay').style.display = 'none';
+        }
+
+        function playNotificationSound() {
+            const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+            
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+            
+            oscillator.frequency.value = 800;
+            oscillator.type = 'sine';
+            
+            gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.5);
+            
+            oscillator.start(audioContext.currentTime);
+            oscillator.stop(audioContext.currentTime + 0.5);
+        }
+
+        // Auto Demo System
+        function startAutoDemo() {
+            const demoSteps = [
+                () => showScreen('home'),
+                () => showScreen('report'),
+                () => {
+                    const firstCategory = document.querySelector('.category-card');
+                    if (firstCategory) selectCategory(firstCategory, 'flood');
+                },
+                () => showScreen('map'),
+                () => {
+                    const firstFilter = document.querySelectorAll('.filter-btn')[1];
+                    if (firstFilter) setMapFilter(firstFilter, 'critical');
+                },
+                () => showScreen('profile'),
+                () => showVRMeeting(),
+                () => closeVR(),
+                () => toggleAI(),
+                () => {
+                    if (aiChatOpen) {
+                        addChatMessage("Emergency detected in Ranchi area!", 'ai');
+                        setTimeout(() => addChatMessage("I need help, there's flooding!", 'user'), 1000);
+                    }
+                },
+                () => {
+                    if (aiChatOpen) toggleAI();
+                },
+                () => showScreen('home')
+            ];
+
+            let currentStep = 0;
+            demoInterval = setInterval(() => {
+                if (autoDemo && currentStep < demoSteps.length) {
+                    demoSteps[currentStep]();
+                    currentStep++;
+                } else {
+                    currentStep = 0;
+                }
+            }, 5000);
+        }
+
+        // Initialize App
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('🚨 ResQNet - Emergency Response Platform Loaded');
+            console.log('Team: HexaVision | Leader: Grisha Lala');
+            console.log('SIH 2025 - Problem Statement ID: 25139 - Student Innovation: Disaster Management');
+            
+            // Auto demo disabled - manual control enabled
+            // setTimeout(startAutoDemo, 5000);
+            
+            // Add welcome message to AI chat
+            setTimeout(() => {
+                addChatMessage("🚨 ResQNet Emergency System Online! I'm ready to assist with any disaster emergency. Stay safe!", 'ai');
+            }, 2000);
+        });
+
+        // Click outside modal to close
+        document.addEventListener('click', function(e) {
+            if (e.target.classList.contains('modal')) {
+                e.target.classList.remove('active');
+            }
+        });
+    </script>
+</body>
+</html>
